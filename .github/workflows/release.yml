@@ -30,7 +30,10 @@ jobs:
         with:
           node-version: "24"
           registry-url: "https://registry.npmjs.org"
-      - run: npm publish --provenance --access public --ignore-scripts
+      - run: npm install -g npm@11.21.3
+      - run: npm stage publish --provenance --access public
+        env:
+          NPM_CONFIG_IGNORE_SCRIPTS: "true"
       - name: Create GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
