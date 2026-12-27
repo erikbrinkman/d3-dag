@@ -39,8 +39,7 @@ export type CallableNodeSize<NodeDatum = never, LinkDatum = never> = (
  * ```
  */
 export type NodeSize<NodeDatum = never, LinkDatum = never> =
-  | readonly [number, number]
-  | CallableNodeSize<NodeDatum, LinkDatum>;
+  readonly [number, number] | CallableNodeSize<NodeDatum, LinkDatum>;
 
 /** An accessor for computing the length of a node */
 export type NodeLength<in NodeDatum = never, in LinkDatum = never> = (

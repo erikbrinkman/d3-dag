@@ -32,8 +32,7 @@ export type CallableNodeWeight<NodeDatum = never, LinkDatum = never> = (
  * Currently this is only used to set the {@link CoordQuad#nodeCurve}.
  */
 export type NodeWeight<NodeDatum = never, LinkDatum = never> =
-  | number
-  | CallableNodeWeight<NodeDatum, LinkDatum>;
+  number | CallableNodeWeight<NodeDatum, LinkDatum>;
 
 /**
  * a strictly callable {@link LinkWeight}
@@ -50,8 +49,7 @@ export type CallableLinkWeight<NodeDatum = never, LinkDatum = never> = (
  * {@link CoordQuad#vertStrong}.
  */
 export type LinkWeight<NodeDatum = never, LinkDatum = never> =
-  | number
-  | CallableLinkWeight<NodeDatum, LinkDatum>;
+  number | CallableLinkWeight<NodeDatum, LinkDatum>;
 
 /** the operators for the quad operator */
 export interface CoordQuadOps<N = never, L = never> {

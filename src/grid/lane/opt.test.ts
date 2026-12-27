@@ -46,7 +46,11 @@ test("laneOpt() works for triangle", () => {
   const nodes = prepare(dummy());
   const layout = laneOpt();
   layout(nodes);
-  expect(nodes.map((node) => node.x)).toEqual([0, 1, 0]);
+  // mirrored layouts are equally good
+  expect([
+    [0, 1, 0],
+    [1, 0, 1],
+  ]).toContainEqual(nodes.map((node) => node.x));
   expect(crossings(nodes)).toEqual(0);
 });
 
@@ -123,18 +127,26 @@ test("laneOpt() dist compacts slightly", () => {
     ["2", "4"],
   ]);
   const nodes = prepare(dag);
+  const distance = () =>
+    dag
+      .links()
+      .reduce(
+        (total, { source, target }) => total + Math.abs(source.x - target.x),
+        0,
+      );
 
   const layout = laneOpt();
   expect(layout.dist()).toBe(true);
   layout(nodes);
   expect(crossings(nodes)).toEqual(0);
-  expect(Math.max(...nodes.map((node) => node.x))).toEqual(3);
+  const minimized = distance();
+  expect(minimized).toEqual(6);
 
   const dist = layout.dist(false);
   expect(dist.dist()).toBe(false);
   dist(nodes);
   expect(crossings(nodes)).toEqual(0);
-  expect(Math.max(...nodes.map((node) => node.x))).toBeGreaterThan(3);
+  expect(distance()).toBeGreaterThan(minimized);
 });
 
 test("laneOpt() compacts many lanes monotonically", () => {

@@ -1,10 +1,9 @@
 import {
-  applyNodeChanges,
   BaseEdge,
   type Edge,
   type EdgeProps,
   type Node,
-  type NodeChange,
+  type NodeChangeset,
   Position,
   ReactFlow,
   useInternalNode,
@@ -341,8 +340,7 @@ export const FlowInner: FC<{ nodes: Node[]; edges: Edge[] }> = ({
   }, [layoutNodes, fitView]);
 
   const onNodesChange = useCallback(
-    (changes: NodeChange[]) =>
-      setNodes((nds) => applyNodeChanges(changes, nds)),
+    (changes: NodeChangeset) => setNodes((nds) => changes.applyTo(nds)),
     [],
   );
 
@@ -355,7 +353,6 @@ export const FlowInner: FC<{ nodes: Node[]; edges: Edge[] }> = ({
       fitView
       nodesConnectable={false}
       proOptions={{ hideAttribution: true }}
-      colorMode="system"
     />
   );
 };
