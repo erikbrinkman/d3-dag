@@ -616,6 +616,12 @@ test("component info matches the graph through random edits", () => {
           expect(reach(node.leaves(), (member) => member.parents())).toEqual(
             memberSet,
           );
+          for (const root of node.roots()) {
+            const others = node.roots().filter((other) => other !== root);
+            expect(reach(others, (member) => member.children())).not.toContain(
+              root,
+            );
+          }
           if (node.acyclic()) {
             expect(new Set(node.roots())).toEqual(sources);
             expect(new Set(node.leaves())).toEqual(sinks);
@@ -765,6 +771,20 @@ test("roots leaves cache", () => {
   // b | c
   //   |/
   //   d
+});
+
+test("roots and leaves skip a cycle that another one reaches", () => {
+  const grf = graph<string, undefined>();
+  const one = grf.node("one");
+  const two = grf.node("two");
+  one.child(two, undefined);
+  two.child(one, undefined);
+  const above = grf.node("above");
+  above.child(two, undefined);
+  expect([...one.roots()]).toEqual([above]);
+  const below = grf.node("below");
+  two.child(below, undefined);
+  expect([...one.leaves()]).toEqual([below]);
 });
 
 test("roots and leaves update after linking inside a component", () => {

@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `graph`'s `roots` no longer include a node in a cycle below another root, and
+  `leaves` no longer include one in a cycle above another leaf
+
 ## [2.0.0] - 2026-11-23
 
 ### Added

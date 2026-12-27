@@ -46,20 +46,24 @@ function buildOperator(options: { topDown: boolean }): DecrossDfs {
     if (options.topDown) {
       iter = depthFirstSearch(
         (n) => [...n.children()].sort((a, b) => b.nchildren() - a.nchildren()),
-        ...Iterator.from(layers).flatMap((layer) =>
-          [...Iterator.from(layer).filter((n) => !n.nparents())].sort(
-            (a, b) => b.nchildren() - a.nchildren(),
-          ),
-        ),
+        Iterator.from(layers)
+          .flatMap((layer) =>
+            [...Iterator.from(layer).filter((n) => !n.nparents())].sort(
+              (a, b) => b.nchildren() - a.nchildren(),
+            ),
+          )
+          .toArray(),
       );
     } else {
       iter = depthFirstSearch(
         (n) => [...n.parents()].sort((a, b) => b.nparents() - a.nparents()),
-        ...slice(layers, layers.length - 1, -1, -1).flatMap((layer) =>
-          [...Iterator.from(layer).filter((n) => !n.nchildren())].sort(
-            (a, b) => b.nparents() - a.nparents(),
-          ),
-        ),
+        slice(layers, layers.length - 1, -1, -1)
+          .flatMap((layer) =>
+            [...Iterator.from(layer).filter((n) => !n.nchildren())].sort(
+              (a, b) => b.nparents() - a.nparents(),
+            ),
+          )
+          .toArray(),
       );
     }
 
