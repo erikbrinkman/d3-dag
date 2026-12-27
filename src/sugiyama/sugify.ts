@@ -331,6 +331,25 @@ export function sugifyCompact<N, L>(
   return layers;
 }
 
+/** the original link that a link between two sugi nodes is part of */
+export function sugiLink<N, L>(
+  parent: SugiNode<N, L>,
+  child: SugiNode<N, L>,
+): GraphLink<N, L> {
+  if (parent.data.role === "link") {
+    return parent.data.link;
+  } else if (child.data.role === "link") {
+    return child.data.link;
+  } else {
+    // parallel links always have dummy nodes, so there's only one, in either
+    // direction
+    const { node } = parent.data;
+    const { node: other } = child.data;
+    const [link] = chain(node.childLinksTo(other), node.parentLinksTo(other));
+    return link;
+  }
+}
+
 /**
  * Unsugify a sugi graph
  *
@@ -350,19 +369,12 @@ export function unsugify<N, L>(layers: SugiNode<N, L>[][]) {
         // okay because sugi graphs are acyclic and non-multi
         for (let next of sugi.children()) {
           const points: [number, number][] = [[sugi.x, sugi.y]];
-          let link: GraphLink<N, L> | undefined;
+          const link = sugiLink(sugi, next);
           while (next.data.role === "link") {
-            link = next.data.link;
             points.push([next.x, next.y]);
             [next] = next.children(); // guaranteed to have one child
           }
           points.push([next.x, next.y]);
-          const tgt = next.data.node;
-
-          // this happens if the link was short, in that case, we can't have
-          // a cycle, so tgt will be unique in all of child and parents
-          const links = chain(node.childLinksTo(tgt), node.parentLinksTo(tgt));
-          if (!link) [link] = links;
           // NOTE check for direction of original edge, and reverse if necessary
           if (link.source !== node) points.reverse();
           link.points.splice(0, link.points.length, ...points);

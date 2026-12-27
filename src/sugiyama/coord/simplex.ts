@@ -10,10 +10,10 @@ import solver, {
   type SolveResult,
   type VariableCoefficients,
 } from "javascript-lp-solver";
-import type { GraphLink, GraphNode } from "../../graph/index.js";
+import type { GraphLink } from "../../graph/index.js";
 import { bigrams } from "../../iters.js";
 import { err, ierr } from "../../utils.js";
-import type { SugiNode, SugiSeparation } from "../sugify.js";
+import { type SugiNode, type SugiSeparation, sugiLink } from "../sugify.js";
 import type { Coord } from "./index.js";
 import { normalize, relativeHeight } from "./utils.js";
 
@@ -92,13 +92,12 @@ function validateWeights([two, one, zero]: readonly [number, number, number]) {
 }
 
 /**
- * create a cached weight accessor given the weight accessor and the layered dag
+ * create a cached weight accessor given the weight accessor
  *
  * This short circuits the constant operator, verifies the weights are
- * positive, and makes sure that we only call it once for each pair of nodes.
+ * positive, and makes sure that we only call it once for each link.
  */
 function createCachedSimplexWeightAccessor<N, L>(
-  layers: readonly SugiNode<N, L>[][],
   weight: SimplexWeight<N, L>,
 ): (par: SugiNode<N, L>, child: SugiNode<N, L>) => number {
   if (typeof weight !== "function") {
@@ -117,53 +116,19 @@ function createCachedSimplexWeightAccessor<N, L>(
       }
     };
   } else {
-    const cache = new Map<
-      GraphNode<N, L>,
-      Map<GraphNode<N, L>, readonly [number, number, number]>
-    >();
-    for (const node of layers.flat()) {
-      if (node.data.role === "node") {
-        const rawNode = node.data.node;
-        const targets = new Map<
-          GraphNode<N, L>,
-          readonly [number, number, number]
-        >();
-
-        for (const link of rawNode.childLinks()) {
-          const { target } = link;
-          const vals = weight(link);
-          validateWeights(vals);
-          targets.set(target, vals);
-        }
-
-        cache.set(rawNode, targets);
-      }
-    }
-
-    // handle forward and reversed edges
-    const lookup = (
-      source: GraphNode<N, L>,
-      target: GraphNode<N, L>,
-    ): readonly [number, number, number] => {
-      const forward = cache.get(source)?.get(target);
-      return forward ?? cache.get(target)!.get(source)!;
-    };
+    const cache = new Map<GraphLink<N, L>, readonly [number, number, number]>();
 
     return (par: SugiNode<N, L>, child: SugiNode<N, L>): number => {
-      // NOTE this structure is to make sure type script does inference about
-      // the sugi data appropriately
-      if (par.data.role === "link") {
-        const { source, target } = par.data.link;
-        const [, one, two] = lookup(source, target);
-        return child.data.role === "link" ? two : one;
-      } else if (child.data.role === "link") {
-        const { source, target } = child.data.link;
-        const [, val] = lookup(source, target);
-        return val;
-      } else {
-        const [val] = lookup(par.data.node, child.data.node);
-        return val;
+      const link = sugiLink(par, child);
+      let vals = cache.get(link);
+      if (vals === undefined) {
+        vals = weight(link);
+        validateWeights(vals);
+        cache.set(link, vals);
       }
+      const numDummies =
+        +(par.data.role === "link") + +(child.data.role === "link");
+      return vals[numDummies];
     };
   }
 }
@@ -180,7 +145,7 @@ function buildOperator<
     const variables: Record<string, VariableCoefficients> = {};
     const constraints: Record<string, ConstraintBound> = {};
 
-    const cachedWeight = createCachedSimplexWeightAccessor(layers, opts.weight);
+    const cachedWeight = createCachedSimplexWeightAccessor(opts.weight);
 
     // initialize ids and non-slack variables
     const ids = new Map<SugiNode<N, L>, string>();
