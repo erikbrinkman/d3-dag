@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `graph`'s `roots` no longer include a node in a cycle below another root, and
   `leaves` no longer include one in a cycle above another leaf
+- `coordSimplex().weight(...)` and `coordQuad().vertWeak(...)` give each of
+  several links between the same two nodes their own weight
+- `coordSimplex().weight(...)` and `coordQuad().vertWeak(...)` are no longer
+  called for self loops
 
 ## [2.0.0] - 2026-11-23
 

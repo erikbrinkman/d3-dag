@@ -7,7 +7,7 @@
 
 import type { GraphLink, GraphNode } from "../../graph/index.js";
 import { err, ierr, type U } from "../../utils.js";
-import type { SugiNode, SugiSeparation } from "../sugify.js";
+import { type SugiNode, type SugiSeparation, sugiLink } from "../sugify.js";
 import type { Coord } from "./index.js";
 import {
   indices,
@@ -170,49 +170,10 @@ export interface CoordQuad<Ops extends CoordQuadOps>
   readonly d3dagBuiltin: true;
 }
 
-/**
- * cache the vert weak function to avoid duplicate calls
- *
- * Due to the nature of how it's called, this is easier to implement as a
- * function of source and target, rather then links, but to build up the index,
- * we then have to iterate over the links in advance.
- */
-function cacheVertWeak<N, L>(
-  vertWeak: LinkWeight<N, L>,
-  layers: SugiNode<N, L>[][],
-): (src: GraphNode<N, L>, targ: GraphNode<N, L>) => number {
-  if (typeof vertWeak !== "function") {
-    return () => vertWeak;
-  } else {
-    const vertWeakMap = new Map<
-      GraphNode<N, L>,
-      Map<GraphNode<N, L>, number>
-    >();
-    for (const node of layers.flat()) {
-      if (node.data.role === "node") {
-        // regular node
-        const source = node.data.node;
-        const targetLinks = new Map<GraphNode<N, L>, number>();
-        for (const link of source.childLinks()) {
-          const val = vertWeak(link);
-          if (val < 0) {
-            throw err`link weights must be non-negative; double check the accessor passed into \`coordQuad().vertWeak(...)\``;
-          } else {
-            targetLinks.set(link.target, val);
-          }
-        }
-        vertWeakMap.set(source, targetLinks);
-      }
-    }
-    return (src: GraphNode<N, L>, targ: GraphNode<N, L>): number =>
-      vertWeakMap.get(src)?.get(targ) ?? vertWeakMap.get(targ)!.get(src)!;
-  }
-}
-
 function normalizeAccessor<T>(
   accessor: number | ((inp: T) => number),
   typ: "node" | "link",
-  func: "nodeCurve" | "linkCurve" | "vertStrong",
+  func: "nodeCurve" | "linkCurve" | "vertStrong" | "vertWeak",
 ): (inp: T) => number {
   if (typeof accessor !== "function") {
     return () => accessor;
@@ -255,7 +216,7 @@ function buildOperator<
     const inds = indices(layers);
     const [Q, c, A, b] = init(layers, inds, sep, opts.comp);
 
-    const cachedVertWeak = cacheVertWeak(opts.vertWeak, layers);
+    const cachedVertWeak = normalizeAccessor(opts.vertWeak, "link", "vertWeak");
     const cachedVertStrong = normalizeAccessor(
       opts.vertStrong,
       "link",
@@ -276,39 +237,22 @@ function buildOperator<
 
     // add loss for nearby nodes and for curve of nodes
     for (const [par, pind] of inds) {
-      const pdata = par.data;
       for (const node of par.children()) {
         const nind = inds.get(node)!;
         const ndata = node.data;
 
-        // the original link endpoints for this sugi edge; when a dummy is
-        // present its stored link gives the true orientation, which can be
-        // reversed relative to the sugi edge for cycle-broken links
-        let source: GraphNode<N, L>;
-        let target: GraphNode<N, L>;
-        if (pdata.role === "link") {
-          source = pdata.link.source;
-          target = pdata.link.target;
-        } else if (ndata.role === "link") {
-          source = ndata.link.source;
-          target = ndata.link.target;
-        } else {
-          source = pdata.node;
-          target = ndata.node;
-        }
+        const link = sugiLink(par, node);
 
         const wpdist =
-          pdata.role === "node"
-            ? cachedVertWeak(source, target)
-            : cachedVertStrong(pdata.link);
+          par.data.role === "node"
+            ? cachedVertWeak(link)
+            : cachedVertStrong(link);
         const wndist =
-          ndata.role === "node"
-            ? cachedVertWeak(source, target)
-            : cachedVertStrong(ndata.link);
+          ndata.role === "node" ? cachedVertWeak(link) : cachedVertStrong(link);
         const wcurve =
           ndata.role === "node"
             ? cachedNodeCurve(ndata.node)
-            : cachedLinkCurve(ndata.link);
+            : cachedLinkCurve(link);
         const parh = relHeight(par, node);
         minDist(Q, pind, nind, (wpdist + wndist) / parh);
         for (const child of node.children()) {
