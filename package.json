@@ -1,6 +1,6 @@
 {
   "name": "d3-dag",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Layout algorithms for visualizing directed acyclic graphs.",
   "keywords": [
     "d3",
