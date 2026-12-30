@@ -55,7 +55,6 @@ import {
   shapeTopBottom,
   sizedSeparation,
   splitNodeSize,
-  sugifyCompact,
   sugifyLayer,
   sugiNodeLength,
   sugiyama,
@@ -353,30 +352,6 @@ test("manual sugiyama() layered", () => {
     numLayers + 1,
     layering,
   );
-  decross(layers);
-  const xSep = sizedSeparation(sugiNodeLength(xLen), xGap);
-  const width = coord(layers, xSep);
-  unsugify(layers);
-
-  expect(width).toBeGreaterThan(0);
-  expect(height).toBeGreaterThan(0);
-});
-
-test("manual sugiyama() compact", () => {
-  const dag = graph<string, number>();
-  dag.node("a");
-
-  const layering = layeringLongestPath();
-  const decross = decrossOpt();
-  const coord = coordGreedy();
-  const nodeSize = () => [1, 1] as const;
-  const xGap = 1;
-  const yGap = 1;
-
-  const [xLen, yLen] = splitNodeSize(cachedNodeSize(nodeSize));
-  const ySep = sizedSeparation(yLen, yGap);
-  const height = layering(dag, ySep);
-  const layers = sugifyCompact(dag, yLen, height, layering);
   decross(layers);
   const xSep = sizedSeparation(sugiNodeLength(xLen), xGap);
   const width = coord(layers, xSep);

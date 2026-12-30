@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Removed
+
+- `sugifyCompact`
+
 ### Fixed
 
 - `graph`'s `roots` no longer include a node in a cycle below another root, and

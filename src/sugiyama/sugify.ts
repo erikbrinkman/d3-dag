@@ -201,7 +201,6 @@ export function sugifyLayer<N, L>(
     data.bottomLayer += boost;
   }
 
-  // create dummy nodes for all child links
   const layers = addSugiLinks(sugied, nodeMap, numLayers + sum, layering);
 
   // assign ys
@@ -221,114 +220,6 @@ export function sugifyLayer<N, L>(
     height += layerHeight;
   }
   return [layers, height];
-}
-
-/**
- * Convert a layered graph in a sugi graph
- *
- * A sugi-graph is a non-multi dag that is layered, where each node is assigned
- * to a layer, and links only span a single layer. Self loops are left out.
- */
-export function sugifyCompact<N, L>(
-  input: Graph<N, L>,
-  nodeHeight: NodeLength<N, L>,
-  height: number,
-  layering: Named,
-): SugiNode<N, L>[][] {
-  // create sugi graph
-  const sugied = graph<SugiDatum<N, L>, undefined>();
-
-  // map original nodes
-  const cuts = [0, height];
-  const nodeMap = new Map<GraphNode<N, L>, MapVal<N, L>>();
-  for (const node of input.nodes()) {
-    const y = node.uy;
-    if (y === undefined) {
-      throw berr`layering ${layering} didn't assign a y coordinate to every node`;
-    } else {
-      const halfHeight = nodeHeight(node) / 2;
-      const topLayer = y - halfHeight;
-      const bottomLayer = y + halfHeight;
-      const datum: SugiNodeDatum<N, L> = {
-        node,
-        topLayer,
-        bottomLayer,
-        role: "node",
-      };
-      nodeMap.set(node, [datum, sugied.node(datum)]);
-      cuts.push(topLayer, bottomLayer);
-    }
-  }
-
-  // find unique cuts
-  cuts.sort((a, b) => a - b);
-  const tol = (height / nodeMap.size) * 1e-3;
-  const layerCuts: number[] = [];
-  const cutLayers = new Map<number, number>();
-  let last = 0;
-  let layer = 0;
-  for (const cut of cuts) {
-    if (cut > last + tol) {
-      layerCuts.push(last);
-      last = cut;
-      layer++;
-    }
-    cutLayers.set(cut, layer);
-  }
-  layerCuts.push(last);
-
-  // add cut for multi-edges that are still on adjacent layers
-  const boosts = Array<boolean>(layerCuts.length).fill(false);
-  for (const [node, [{ topLayer }]] of nodeMap) {
-    const layer = cutLayers.get(topLayer)!;
-    const target = layer - 1;
-    for (const [child, count] of chain(
-      node.childCounts(),
-      node.parentCounts(),
-    )) {
-      if (count > 1) {
-        const [{ bottomLayer }] = nodeMap.get(child)!;
-        if (cutLayers.get(bottomLayer) === target) {
-          if (!boosts[layer]) {
-            boosts[layer] = true;
-            layerCuts.push((topLayer + bottomLayer) / 2);
-          }
-          break;
-        }
-      }
-    }
-  }
-
-  // resort for new cuts
-  // NOTE this could be a merge sort between the first and second halves
-  layerCuts.sort((a, b) => a - b);
-  let sum = 0;
-  const layerBoosts = boosts.map((boost) => (sum += +boost));
-  for (const [y, layer] of cutLayers) {
-    cutLayers.set(y, layer + layerBoosts[layer]);
-  }
-
-  // remap to layers
-  for (const [data] of nodeMap.values()) {
-    data.topLayer = cutLayers.get(data.topLayer)!;
-    data.bottomLayer = cutLayers.get(data.bottomLayer)!;
-  }
-
-  // create dummy nodes for all child links
-  const layers = addSugiLinks(sugied, nodeMap, layerCuts.length, layering);
-
-  // assign ys
-  for (const layer of layers) {
-    for (const sugi of layer) {
-      if (sugi.data.role === "node") {
-        sugi.y = sugi.data.node.y;
-      } else {
-        sugi.y = layerCuts[sugi.data.layer];
-      }
-    }
-  }
-
-  return layers;
 }
 
 /** the original link that a link between two sugi nodes is part of */
