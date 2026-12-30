@@ -12,12 +12,13 @@ export type U<O, K extends keyof O, V> = Omit<O, K> & Record<K, V>;
 /** a callback for things with children */
 type ChildrenCallback<T> = (node: T) => Iterable<T>;
 
-/** depth first search for arbitrary types */
+/** depth first search from `starts`, skipping anything already in `seen` */
 export function* dfs<T>(
   children: ChildrenCallback<T>,
-  ...queue: T[]
+  starts: readonly T[],
+  seen: Set<T> = new Set(),
 ): IteratorObject<T, undefined> {
-  const seen = new Set<T>();
+  const queue = [...starts];
   let node: T | undefined;
   while ((node = queue.pop()) !== undefined) {
     if (seen.has(node)) continue;

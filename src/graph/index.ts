@@ -125,9 +125,6 @@ export interface Graph<out NodeDatum = unknown, out LinkDatum = unknown> {
    * other root. It is guaranteed to include every node with no parents, but
    * one node in a cycle may be chosen if there is no unique root for that
    * cycle.
-   *
-   * @remarks the current implementation will return a minimal root set as long
-   * as source cycles contain a node with a single parent.
    */
   roots(): IteratorObject<GraphNode<NodeDatum, LinkDatum>, undefined>;
 
@@ -139,9 +136,6 @@ export interface Graph<out NodeDatum = unknown, out LinkDatum = unknown> {
    * other leaf. It is guaranteed to include every node with no children, but
    * one node in a cycle may be chosen if there is no unique leaf for that
    * cycle.
-   *
-   * @remarks the current implementation will return a minimal leaf set as long
-   * as target cycles contain a node with a single child.
    */
   leaves(): IteratorObject<GraphNode<NodeDatum, LinkDatum>, undefined>;
 
@@ -652,26 +646,25 @@ function topological<N, L>(
 
 function roots<N, L>(
   nodes: Iterable<MutGraphNode<N, L>>,
+  parents: (node: MutGraphNode<N, L>) => Iterable<MutGraphNode<N, L>>,
   children: (node: MutGraphNode<N, L>) => Iterable<MutGraphNode<N, L>>,
-): Set<MutGraphNode<N, L>> {
-  const roots = new Set<MutGraphNode<N, L>>();
+): MutGraphNode<N, L>[] {
+  const starts: MutGraphNode<N, L>[] = [];
   const seen = new Set<MutGraphNode<N, L>>();
-  const queue: MutGraphNode<N, L>[] = [];
-  let next: MutGraphNode<N, L> | undefined;
-  for (const node of nodes) {
-    if (seen.has(node)) continue;
-    queue.push(node);
-    while ((next = queue.pop())) {
-      roots.delete(next);
-      if (seen.has(next)) continue;
-      seen.add(next);
-      for (const child of children(next)) {
-        queue.push(child);
+  /** the start that first reached each node */
+  const reachedFrom = new Map<MutGraphNode<N, L>, MutGraphNode<N, L>>();
+  for (const start of nodes) {
+    if (!seen.has(start)) {
+      starts.push(start);
+      for (const node of dfs(children, [start], seen)) {
+        reachedFrom.set(node, start);
       }
     }
-    roots.add(node);
   }
-  return roots;
+  // remove nodes that are children of other roots
+  return starts.filter((start) =>
+    dfs(parents, [start]).every((node) => reachedFrom.get(node) === start),
+  );
 }
 
 function acyclic<N, L>(nodes: Iterable<GraphNode<N, L>>): boolean {
@@ -1082,7 +1075,7 @@ class DirectedNode<N, L> implements MutGraphNode<N, L> {
   *nodes(): IteratorObject<DirectedNode<N, L>, undefined> {
     yield* dfs<DirectedNode<N, L>>(
       (n) => chain(n.children(), n.parents()),
-      this,
+      [this],
     );
   }
 
@@ -1306,17 +1299,21 @@ class DirectedNode<N, L> implements MutGraphNode<N, L> {
   }
 
   *ancestors(): IteratorObject<MutGraphNode<N, L>, undefined> {
-    yield* dfs<MutGraphNode<N, L>>((node) => node.parents(), this);
+    yield* dfs<MutGraphNode<N, L>>((node) => node.parents(), [this]);
   }
 
   *descendants(): IteratorObject<MutGraphNode<N, L>, undefined> {
-    yield* dfs<MutGraphNode<N, L>>((node) => node.children(), this);
+    yield* dfs<MutGraphNode<N, L>>((node) => node.children(), [this]);
   }
 
   *roots(): IteratorObject<MutGraphNode<N, L>, undefined> {
     const info = this.#info();
     if (!info.roots) {
-      info.roots = [...roots(this.nodes(), (n) => n.children())];
+      info.roots = roots(
+        this.nodes(),
+        (node) => node.parents(),
+        (node) => node.children(),
+      );
     }
     yield* info.roots;
   }
@@ -1324,7 +1321,11 @@ class DirectedNode<N, L> implements MutGraphNode<N, L> {
   *leaves(): IteratorObject<MutGraphNode<N, L>, undefined> {
     const info = this.#info();
     if (!info.leaves) {
-      info.leaves = [...roots(this.nodes(), (n) => n.parents())];
+      info.leaves = roots(
+        this.nodes(),
+        (node) => node.children(),
+        (node) => node.parents(),
+      );
     }
     yield* info.leaves;
   }
