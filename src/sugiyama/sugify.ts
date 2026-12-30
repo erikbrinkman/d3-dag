@@ -56,8 +56,7 @@ export interface SugiLinkDatum<
  * edges aren't allowed, this uniquely defines each dummy node.
  */
 export type SugiDatum<NodeDatum = unknown, LinkDatum = unknown> =
-  | SugiNodeDatum<NodeDatum, LinkDatum>
-  | SugiLinkDatum<NodeDatum, LinkDatum>;
+  SugiNodeDatum<NodeDatum, LinkDatum> | SugiLinkDatum<NodeDatum, LinkDatum>;
 
 /**
  * a {@link GraphNode} with {@link SugiDatum | SugiData}

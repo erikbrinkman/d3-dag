@@ -30,7 +30,7 @@ See the [dagre API docs](https://erikbrinkman.github.io/d3-dag/variables/dagre.h
 }
 </style>
 
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@xyflow/react@12/dist/style.min.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@xyflow/react@13/dist/style.min.css" />
 
 <div id="cmp-root"></div>
 

@@ -24,7 +24,7 @@ you change settings, so links are shareable.
 }
 </style>
 
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@xyflow/react@12/dist/style.min.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@xyflow/react@13/dist/style.min.css" />
 
 <div id="examples-root"></div>
 
