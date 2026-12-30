@@ -299,7 +299,6 @@ export {
   type SugiNodeDatum,
   type SugiNodeLength,
   type SugiSeparation,
-  sugifyCompact,
   sugifyLayer,
   sugiNodeLength,
   unsugify,
